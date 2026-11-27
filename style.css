@@ -1,0 +1,260 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #050505;
+  color: #ddd;
+  font-family: "Courier New", Courier, monospace;
+}
+body { display: flex; align-items: center; justify-content: center; }
+
+#game {
+  width: min(960px, 100vw, calc((100vh - 130px) * 16 / 9));
+  user-select: none;
+}
+
+/* ---------- Stage (the room view) ---------- */
+#stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+  border: 2px solid #222;
+}
+#scene {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  animation: flicker 7s infinite;
+}
+/* Placeholder room name when no image is set */
+#scene:not([data-placeholder=""])::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(18px, 4vw, 40px);
+  color: rgba(255, 255, 255, 0.07);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+/* Vignette */
+#stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.85) 100%);
+}
+
+/* ---------- Hotspots ---------- */
+#hotspots { position: absolute; inset: 0; z-index: 2; }
+.hotspot {
+  position: absolute;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 3.4vw, 36px);
+  border-radius: 6px;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+/* Glow that hugs the icon / transparent PNG outline */
+.hotspot .pic { transition: filter 0.2s; pointer-events: none; line-height: 1; }
+.hotspot:hover .pic {
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.4));
+}
+/* Bare hotspots (no icon/image): soft box highlight */
+.hotspot.bare:hover {
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.15);
+}
+.hotspot img { width: 100%; height: 100%; object-fit: contain; }
+.hotspot .tag {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 12px "Courier New", monospace;
+  color: #ccc;
+  background: rgba(0, 0, 0, 0.85);
+  padding: 2px 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.hotspot:hover .tag { opacity: 1; }
+body.debug .hotspot { outline: 2px dashed #f0f; }
+body.debug .hotspot .tag { opacity: 1; color: #f0f; }
+
+/* ---------- Exits (arrows) ---------- */
+#exits { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.exit {
+  position: absolute;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.45);
+  color: #999;
+  border: 1px solid #333;
+  font: 22px "Courier New", monospace;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.exit:hover { color: #fff; background: rgba(0, 0, 0, 0.75); }
+.exit.left  { left: 8px;  top: 50%; transform: translateY(-50%); }
+.exit.right { right: 8px; top: 50%; transform: translateY(-50%); }
+.exit.up    { top: 8px;    left: 50%; transform: translateX(-50%); }
+.exit.back  { bottom: 8px; left: 50%; transform: translateX(-50%); }
+
+/* ---------- Inventory + message bar ---------- */
+#inventory { display: flex; gap: 6px; padding: 8px 0; flex-wrap: wrap; }
+.slot {
+  width: 64px;
+  height: 64px;
+  border: 1px solid #333;
+  background: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+.slot.filled { cursor: pointer; }
+.slot.filled:hover { border-color: #666; }
+.slot img { max-width: 90%; max-height: 90%; }
+.slot.selected { border-color: #c33; box-shadow: 0 0 10px #c33; }
+#message { min-height: 1.4em; color: #bbb; font-size: 15px; padding: 0 2px; }
+
+/* ---------- Overlays ---------- */
+.overlay { position: absolute; inset: 0; z-index: 10; display: none; }
+.overlay.show { display: flex; }
+
+.panel-center {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.88);
+}
+.panel-center h1 {
+  margin: 0;
+  font-size: clamp(24px, 5vw, 52px);
+  color: #b22;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 14px #600;
+}
+.panel-center h2 { margin: 0; color: #ddd; font-size: clamp(16px, 2.4vw, 24px); }
+.panel-center p { max-width: 70ch; line-height: 1.5; margin: 0; white-space: pre-line; }
+
+button.btn {
+  font: inherit;
+  background: #1a1a1a;
+  color: #ddd;
+  border: 1px solid #555;
+  padding: 10px 22px;
+  margin: 0 4px;
+  cursor: pointer;
+}
+button.btn:hover { border-color: #c33; color: #fff; }
+
+/* Dialogue */
+#dialogue { align-items: flex-end; background: rgba(0, 0, 0, 0.35); cursor: pointer; }
+.dlg-box {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  width: 96%;
+  margin: 0 2% 2%;
+  min-height: 30%;
+  padding: 14px;
+  background: rgba(8, 8, 8, 0.93);
+  border: 1px solid #444;
+}
+#dlg-portrait {
+  flex: none;
+  width: 90px;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 58px;
+  background: #151515;
+  border: 1px solid #333;
+}
+#dlg-portrait:empty { display: none; }
+#dlg-portrait img { width: 100%; height: 100%; object-fit: cover; }
+#dlg-name { color: #c33; font-weight: bold; margin-bottom: 6px; }
+#dlg-text { line-height: 1.45; font-size: clamp(13px, 1.7vw, 17px); }
+#dlg-text.narration { font-style: italic; color: #aaa; }
+.hint { position: absolute; right: 10px; bottom: 6px; font-size: 11px; color: #666; }
+
+/* Code pad */
+#code-input {
+  font: 28px "Courier New", monospace;
+  width: 8em;
+  text-align: center;
+  letter-spacing: 0.25em;
+  background: #000;
+  color: #3f3;
+  border: 1px solid #3f3;
+  padding: 6px;
+  outline: none;
+}
+
+/* Accusation */
+.suspects { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.suspect {
+  width: 140px;
+  padding: 10px;
+  background: #111;
+  border: 1px solid #333;
+  color: #ddd;
+  font: inherit;
+  cursor: pointer;
+}
+.suspect:hover { border-color: #c33; }
+.suspect .face { height: 90px; font-size: 56px; display: flex; align-items: center; justify-content: center; }
+.suspect .face img { max-height: 90px; max-width: 100%; }
+
+/* ---------- Jump scare + effects ---------- */
+#flash {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  font-size: clamp(28px, 7vw, 80px);
+  font-weight: bold;
+  color: #fff;
+  background: #500 center / cover no-repeat;
+}
+#flash.on { animation: scare 0.9s ease-out forwards; }
+#stage.shake { animation: shake 0.4s; }
+
+@keyframes scare { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes shake {
+  0%, 100% { transform: translate(0); }
+  20% { transform: translate(-8px, 4px); }
+  40% { transform: translate(7px, -5px); }
+  60% { transform: translate(-5px, -3px); }
+  80% { transform: translate(4px, 6px); }
+}
+@keyframes flicker {
+  0%, 92%, 94%, 97%, 100% { filter: brightness(1); }
+  93% { filter: brightness(0.55); }
+  96% { filter: brightness(0.7); }
+}
