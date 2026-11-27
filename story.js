@@ -37,8 +37,8 @@
  */
 
 window.STORY = {
-  title: 'DETKIN AFTER DARK',
-  startRoom: 'office',
+  title: 'ESCAPE DETKIN',
+  startRoom: 'hallway',
   inventorySlots: 8,
   showLabels: false,
 
@@ -52,16 +52,17 @@ window.STORY = {
     AC: {
       name: 'Dream Amaris',
       poses: {
-        default: 'assets/charAC_default.JPG',
+        default:  'assets/charAC_default.JPG',
         confused: 'assets/charAC_confused.JPG',
       },
       pose: 'default',
     },
     YZ: {
-      name: 'Dream E-Load',
+      name: 'Dream Yi Lu',
       poses: {
         default: 'assets/charYZ_default.png',
-        sad: 'assets/charYZ_sad.png',
+        sad:     'assets/charYZ_sad.png',
+        yipee:   'assets/charYZ_yipee.png',
       },
       pose: 'default',
     }
@@ -72,14 +73,20 @@ window.STORY = {
     noteYellow: { name: 'Second note',      icon: '🏷', desc: 'Scrawled: "#-TEA". The first half is smudged.' },
     noteOrange: { name: 'First note',       icon: '🏷', desc: 'Scrawled: "HEY-#". The latter half is smudged."' },
     fullNote:   { name: 'Full note',        icon: '📜', desc: 'Scrawled: "HEY-10-TEA".' },
-    badge:      { name: 'Penn Card',        icon: '🪪', desc: 'A Detkin staff badge. It has a photo of someone you don\'t recognize.' },
+    PennID:     { name: 'Penn Card',        icon: '⬛', desc: 'It looks old and worn. You can\'t distinguish the person on it.' },
+    cleanID:    { name: 'Clean Penn Card',  icon: '🪪', desc: 'The card is clean and readable. It belongs to Yi Lu.' },
     bible:      { name: 'Bible',            icon: '📖', desc: 'The new testament. Who\'s religious like that?' },
-    cake:       { name: 'Raspberry cake',   icon: '🍰', desc: 'A slice of cake. Tastes like twenty-one.' }
+    cake:       { name: 'Raspberry cake',   icon: '🍰', desc: 'A slice of cake. Tastes like twenty-one.' },
+    JST:        { name: '2mm JST wires',    icon: '🪢', desc: 'A handful.' },
+    bobbyPin:   { name: 'Hair pin',         icon: '📎', desc: 'A small metal hair clip.' },
+    hand:       { name: 'Severed hand',     icon: '🖐️', desc: 'It\'t calloused from holding a camera, perhaps.' },
+    wipe:       { name: 'Wipe',             icon: '🧻', desc: 'Classic paper towels.' },
   },
 
   // Combining two inventory items
   combos: [
     { a: 'noteYellow', b: 'noteOrange', do: [{ remove: ['noteYellow', 'noteOrange'] }, { give: 'fullNote' }] },
+    { a: 'PennID',     b: 'wipe',       do: [{ remove: ['PennID', 'wipe'] }, { give: 'cleanID' }] }
   ],
 
   // Plays once, when the player clicks Begin
@@ -102,22 +109,32 @@ window.STORY = {
       hotspots: [
         {
           id: 'yellow drawer', icon: '🟨',
-          x: 10, y: 60, w: 20, h: 20,
+          x: 15, y: 60, w: 10, h: 10,
           interactions: [
-            { when: { flag: 'drawerYellow_Open' }, do: [{ say: 'Empty now.' }] },
-            { use: 'smallKey', do: [
-              { remove: 'smallKey' },
-              { set: 'drawerYellow_Open' },
-              { say: 'Click. The drawer slides open…' },
-              { give: 'noteYellow' },
+            {when: { flag: 'noteYellowTaken' }, do: [
+                { say: 'What a mess!' }
             ] },
-            { do: [{ say: 'It\'s jammed. You need a tool of some sort to crack it.' }] },
+            { when: { flag: 'drawerYellow_Open' }, do: [
+                { set: 'noteYellowTaken' },
+                { give: 'noteYellow' },
+            ] },
+            { use: 'bobbyPin', do: [
+              { remove: 'bobbyPin' },
+              { scare: { text: 'BANG!'} },
+              { set: 'drawerYellow_Open' },
+              { say: 'Everything popped out. Amongst the scattered SD cards is a partial note.' },
+            ] },
+            { do: [{ say: 'It\'s jammed. You need something to crack it open.' }] },
           ],
         },
         {
           id: 'orange drawer', icon: '🟧',
-          x: 10, y: 35, w: 20, h: 20,
+          x: 15, y: 35, w: 10, h: 10,
           interactions: [
+            {use: 'JST', do: [
+              { remove: 'JST' },
+              { set: 'JSTaway' },
+            ] },
             { when: { flag: 'drawerOrange_Open' }, do: [{ say: 'Bunch of wires.' }] },
             { do: [
               { set: 'drawerOrange_Open' },
@@ -127,7 +144,7 @@ window.STORY = {
         },
         {
           id: 'blue drawer', icon: '🟦',
-          x: 0, y: 65, w: 20, h: 20,
+          x: 0, y: 70, w: 10, h: 10,
           interactions: [
             { do: [
               { say: 'Empty. Alex M needs to restock the arduinos.' },
@@ -136,7 +153,7 @@ window.STORY = {
         },
         {
           id: 'lock', icon: '🔒',
-          x: 42, y: 16, w: 16, h: 24,
+          x: 45, y: 23, w: 10, h: 10,
           interactions: [
             { when: { flag: 'unlocked' }, do: [{ say: 'Nothing but RPIs here.' }] },
             { do: [{ code: {
@@ -157,17 +174,32 @@ window.STORY = {
           id: 'AC', character: 'AC', image: 'assets/charAC_default.JPG',
           x: 50, y: 45, w: 30, h: 40,
           interactions: [
+            {use: 'PennID', do: [
+              { talk: 'AC', lines: [
+                {who: 'player', text: 'Is this yours?' },
+                'Oh wow that PennCard looks so dirty. How can you even tell who it belongs to?',
+              ] },
+            ] },
+            {use: 'cleanID', do: [
+              { talk: 'AC', lines: [
+                'Hey that\'s Josh\'s ID! He has been missing for quite some time now that I think about it.',
+              ] },
+            ] },
             { use: 'bible',
               do: [
                 {talk: 'AC', lines: [
                     {who: 'player', text: 'Hope the Bible makes you feel better.' },
-                    "Thank you! This reminds me of Daniel 2:22: \"He reveals deep and mysterious things and knows what lies hidden in darkness\"",
+                    "Amen! This reminds me of Daniel 2:22: \"He reveals deep and mysterious things and knows what lies hidden in darkness\"",
                     "For your troubles",
             ] }] },
             { use: 'cake',
               do: [
+                {talk: 'AC', lines: ["Ah! Happy birthday! Enjoy your virtual cake.",] }] },
+            { use: 'JST',
+              do: [
                 {talk: 'AC', lines: [
-                    "Ah! Happy birthday! Enjoy your virtual cake.",
+                    "I don't think wires will help me learn what a cock converter is.",
+                    {who: 'player', text: "It's pronounced cuk..." },
             ] }] },
             { do: [
                 { talk: 'AC', lines: [
@@ -193,51 +225,99 @@ window.STORY = {
       onEnter: [
         { when: { notFlag: 'hallIntro' }, do: [
           { set: 'hallIntro' },
-          { lines: ['Storage cabinets and soldering stations line the walls.'] },
+          { lines: ['Storage cabinets and soldering stations line the walls.',
+                    'You see someone that looks like E-load.'
+          ] },
         ] },
       ],
       hotspots: [
         {
-          id: 'bins', label: 'Parts bins', icon: '📦',
-          x: 8, y: 40, w: 20, h: 30,
+          id: 'wipe', icon: '🧻',
+          x: 50, y: 60, w: 10, h: 10,
+          showIf: { notFlag: 'gotWipe' },     // gone from the room once picked up
           interactions: [
-            { when: { notFlag: 'gotKey' }, do: [
-              { set: 'gotKey' },
-              { say: 'Under a pile of resistors…' },
-              { give: 'smallKey' },
+            { do: [
+              { set: 'gotWipe' },
+              { give: 'wipe' },
             ] },
-            { do: [{ say: 'Just resistors. Thousands of resistors.' }] },
           ],
         },
         {
-          id: 'cabinet', label: 'Storage cabinet', icon: '🚪',
-          x: 40, y: 25, w: 14, h: 45,
+          id: 'box', icon: '📦',
+          x: 13, y: 24, w: 10, h: 10,
+          showIf: { notFlag: 'gotHand' },     // swapped for 'bloodyBox' below after the hand
           interactions: [
-            { when: { notFlag: 'cabinetScare' }, do: [
-              { set: 'cabinetScare' },
-              { scare: 'BANG' },
-              { lines: ['Something falls out of the cabinet. Just a box of breadboards… right?'] },
-              { give: 'badge' },
+            { do: [
+              { set: 'gotHand' },
+              { scare: { text: 'Blood seeps from the box...'} },
+              { give: 'hand' },
             ] },
-            { do: [{ say: 'The cabinet creaks. Nothing else inside.' }] },
           ],
         },
         {
-          id: 'staff', label: 'Suspect 2', icon: '🧑‍🔧',
-          x: 62, y: 30, w: 11, h: 40,
+          id: 'bloodyBox', icon: '🅱️',
+          x: 13, y: 24, w: 10, h: 10,         // same spot as 'box'
+          showIf: { flag: 'gotHand' },
           interactions: [
-            { use: 'badge', do: [{ talk: 'staff', lines: [
-              { who: 'player', text: 'Is this yours?' },
-              'TODO: Suspect 2 reacts to the badge.',
+            { do: [{ say: 'Just a box of resistors, albeit a little bloody.' }] },
+          ],
+        },
+        {
+          id: 'exit', icon: '➡️',
+          x: 21, y: 5, w: 10, h: 10,
+          interactions: [
+            { use: 'hand', do: [
+              { say: 'The door budges slightly under the help of one hand. ' },
+              { lines: [{ who: 'player', text: 'One more hand will do it. I don\'t feel quite comfortable, but it is what it is.' }] },
+            ] },
+            { do: [{ say: 'The exit door won\'t budge. You might need an extra hand.' }] },
+          ],
+        },
+        {
+          id: 'YZ', character: 'YZ', image: 'assets/charYZ_default.png',
+          x: 10, y: 40, w: 30, h: 40,
+          interactions: [
+            { use: 'cake', do: [{ talk: 'YZ', lines: [
+              'Oh my god. Happy birthday, Dan!',
             ] }] },
-            { do: [{ talk: 'staff', lines: ['TODO: Suspect 2 dialogue.'] }] },
-          ],
-        },
-        {
-          id: 'student', label: 'Suspect 3', icon: '🧑‍💻',
-          x: 78, y: 32, w: 11, h: 38,
-          interactions: [
-            { do: [{ talk: 'student', lines: ['TODO: Suspect 3 dialogue.'] }] },
+            
+            { use: 'fullNote', do: [{ talk: 'YZ', lines: [
+              'That\'s some sort of numbers, ya? Too bad I left my phone in the office with Amaris.',
+            ] }] },
+
+            { use: 'PennID', do: [{ talk: 'YZ', lines: [
+              { who: 'player', text: 'Is this yours?' },
+              'Why of course. Not doubt about it. Uh-huh.',
+            ] }] },
+
+            { use: 'JST', do: [
+              { pose: { YZ: 'sad' } },
+              { talk: 'YZ', lines: [
+                'Why are you giving it back to me?',
+              ] },
+            ] },
+
+            { when: { flag: 'talkedToYZ' }, do: [
+              { pose: { YZ: 'yipee' } },
+              { talk: 'YZ', lines: ['Back to work.',] },
+            ] },
+
+            { when: { flag: 'JSTaway' }, do: [
+              { set: 'talkedToYZ' },
+              { pose: { YZ: 'default' } },
+              { talk: 'YZ', lines: [
+                'Thanks for the help!',
+                "Oh is Mary in offce? She left her bobby pin by the station earlier."
+              ] },
+              { give: 'bobbyPin'},
+            ] },
+
+            { do: [
+                { talk: 'YZ', lines: [
+                    {who: 'player', text: 'Yi Lu, do you know how to get out of here?' },
+                    'Huh? It\'s still work time, buddy. Help me put these JST back in storage.' ] },
+                {give: 'JST'},
+            ] },
           ],
         },
       ],
