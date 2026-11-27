@@ -1,15 +1,8 @@
 /*
  * ============================================================
- *  STORY FILE — this is the only file you need to edit.
+ *  STORY FILE
  * ============================================================
- *
- * Everything below is a PLACEHOLDER demo so the game runs end to end.
- * Replace the text, characters, puzzles and culprit with your own story.
- *
- * Quick reference
- * ---------------
  * Hotspot positions (x, y, w, h) are PERCENT of the room view (0–100).
- *   Open index.html?debug and drag across the scene to measure one.
  *
  * Conditions (used in `when`, `showIf`):
  *   { has: 'item' }   { notHas: 'item' }   { flag: 'x' }   { notFlag: 'x' }
@@ -22,23 +15,25 @@
  *   { lines: [...] }                         no talk = narrator (italic, no portrait)
  *   { give: 'item' }   { remove: 'item' }    inventory
  *   { set: 'flag' }    { unset: 'flag' }     remember things
- *   { go: 'roomId' }                         change room
  *   { scare: 'TEXT' }  or { scare: { text, image, sound } }   jump scare
  *   { code: { prompt, answer, success: [...], fail: [...] } } password / keypad
- *   { wait: 1000 }                           pause (ms)
- *   { accuse: true }                         open the "who did it?" screen
  *   { end: { title, text } }                 ending screen
+ *   { say: 'text', link: 'https://…' }       clickable link in the message bar (or link: { text, url })
+ *   { popup: { title, text, link, button } } a window over the room with a Close button
+ *
+ * Items can have `interactions` too (list of { when?, do }): clicking the item runs
+ * the first match instead of selecting it. Used for the phone.
  *
  * Interactions: a hotspot's list of { use?, when?, do }.
  *   The FIRST one whose conditions match runs, so put special cases first.
  *   `use: 'item'` means the player selected that inventory item and clicked here.
- *
- * Write {player} anywhere in text to insert the player's name.
  */
+
+const GIFT_CARD_URL = 'https://youtu.be/dQw4w9WgXcQ';
 
 window.STORY = {
   title: 'ESCAPE DETKIN',
-  startRoom: 'hallway',
+  startRoom: 'office',
   inventorySlots: 8,
   showLabels: false,
 
@@ -54,6 +49,7 @@ window.STORY = {
       poses: {
         default:  'assets/charAC_default.JPG',
         confused: 'assets/charAC_confused.JPG',
+        disgust:  'assets/charAC_disgust.png',
       },
       pose: 'default',
     },
@@ -63,6 +59,7 @@ window.STORY = {
         default: 'assets/charYZ_default.png',
         sad:     'assets/charYZ_sad.png',
         yipee:   'assets/charYZ_yipee.png',
+        evil:    'assets/charYZ_evil.png',
       },
       pose: 'default',
     }
@@ -72,15 +69,39 @@ window.STORY = {
     smallKey:   { name: 'Small key',        icon: '🗝️', desc: 'Tiny. Fits a drawer, maybe.' },
     noteYellow: { name: 'Second note',      icon: '🏷', desc: 'Scrawled: "#-TEA". The first half is smudged.' },
     noteOrange: { name: 'First note',       icon: '🏷', desc: 'Scrawled: "HEY-#". The latter half is smudged."' },
-    fullNote:   { name: 'Full note',        icon: '📜', desc: 'Scrawled: "HEY-10-TEA".' },
+    fullNote:   { name: 'Full note',        icon: '📜', desc: 'Scrawled: "HEY10TEA".' },
     PennID:     { name: 'Penn Card',        icon: '⬛', desc: 'It looks old and worn. You can\'t distinguish the person on it.' },
-    cleanID:    { name: 'Clean Penn Card',  icon: '🪪', desc: 'The card is clean and readable. It belongs to Yi Lu.' },
+    cleanID:    { name: 'Clean Penn Card',  icon: '🪪', desc: 'The ID photo shows a young man.' },
     bible:      { name: 'Bible',            icon: '📖', desc: 'The new testament. Who\'s religious like that?' },
     cake:       { name: 'Raspberry cake',   icon: '🍰', desc: 'A slice of cake. Tastes like twenty-one.' },
     JST:        { name: '2mm JST wires',    icon: '🪢', desc: 'A handful.' },
     bobbyPin:   { name: 'Hair pin',         icon: '📎', desc: 'A small metal hair clip.' },
     hand:       { name: 'Severed hand',     icon: '🖐️', desc: 'It\'t calloused from holding a camera, perhaps.' },
     wipe:       { name: 'Wipe',             icon: '🧻', desc: 'Classic paper towels.' },
+    knife:      { name: 'Knife',            icon: '🗡️', desc: 'Perfectly sharp yet reeks of rust.' },
+    phone: {
+      name: 'Phone', icon: '📱', desc: 'You can call someone with this.',
+      interactions: [
+        // After the right number: clicking the phone shows the gift card link
+        { when: { flag: 'giftClaimed' }, do: [
+          { say: '🎁 Your gift card:', link: { text: 'Claim it here', url: GIFT_CARD_URL } },
+        ] },
+        // Before: clicking the phone opens the keypad
+        { do: [{ code: {
+          prompt: 'Who do you want to call?',
+          answer: ['hey10tea', 'HEY10TEA'],   // not case-sensitive
+          success: [
+            { set: 'giftClaimed' },
+            { popup: {
+              title: 'HAPPY BIRTHDAY!',
+              text: 'I got you a HeyTea gift card. I promise it is not a scam.',
+              link: { text: '🎁 Claim your gift card 🎁', url: GIFT_CARD_URL },
+            } },
+          ],
+          fail: [{ say: 'The number you have dialed is not in service.' }],
+        } }] },
+      ],
+    },
   },
 
   // Combining two inventory items
@@ -152,12 +173,12 @@ window.STORY = {
           ],
         },
         {
-          id: 'lock', icon: '🔒',
+          id: 'lock', icon: '#️⃣',
           x: 45, y: 23, w: 10, h: 10,
           interactions: [
             { when: { flag: 'unlocked' }, do: [{ say: 'Nothing but RPIs here.' }] },
             { do: [{ code: {
-              prompt: 'Tina swaped the key lock to a 4-digit number lock. It has a note that says Happy Birthday!',
+              prompt: "Tina has swapped the key lock to a 4-digit number lock. It has a note that says 'Happy Birthday!'",
               answer: '1130',
               success: [
                 { set: 'unlocked' },
@@ -170,10 +191,37 @@ window.STORY = {
             } }] },
           ],
         },
+
+        {
+          id: 'lock3', icon: '🔒',
+          x: 75, y: 23, w: 10, h: 10,
+          interactions: [
+            { when: { flag: 'unlocked3' }, do: [{ say: 'Couple of ribbon cables.' }] },
+            { do: [{ say: 'The regular cabinet 3 lock. Unfortunately the keys are not rendered in your dreams.'}],
+            } ] },
+
+        {
+          id: 'pennCard', icon: '⬛',
+          x: 85, y: 75, w: 8, h: 10,
+          showIf: { notFlag: 'gotPennID', flag: 'giftClaimed'},   // gone once picked up
+          interactions: [
+            { do: [
+              { set: 'gotPennID' },
+              { give: 'PennID' },
+            ] },
+          ],
+        },
+
         {
           id: 'AC', character: 'AC', image: 'assets/charAC_default.JPG',
           x: 50, y: 45, w: 30, h: 40,
           interactions: [
+            {use: 'hand', do: [
+              { talk: 'AC', lines: [
+                'Eww, what the helly? I\'m not touching that.',
+              ] },
+              { pose: {AC: 'disgust'}}
+            ] },
             {use: 'PennID', do: [
               { talk: 'AC', lines: [
                 {who: 'player', text: 'Is this yours?' },
@@ -184,6 +232,14 @@ window.STORY = {
               { talk: 'AC', lines: [
                 'Hey that\'s Josh\'s ID! He has been missing for quite some time now that I think about it.',
               ] },
+              { set: 'infoGathered'}
+            ] },
+            {use: 'fullNote', do: [
+              { talk: 'AC', lines: [
+                {who: 'player', text: 'Do you have a phone?' },
+                'I got chu, boy.',
+              ] },
+              {give: 'phone'}
             ] },
             { use: 'bible',
               do: [
@@ -249,7 +305,7 @@ window.STORY = {
           interactions: [
             { do: [
               { set: 'gotHand' },
-              { scare: { text: 'Blood seeps from the box...'} },
+              { scare: { text: 'Blood seeps from the box...', image: 'assets/hand.jpg'} },
               { give: 'hand' },
             ] },
           ],
@@ -280,6 +336,13 @@ window.STORY = {
             { use: 'cake', do: [{ talk: 'YZ', lines: [
               'Oh my god. Happy birthday, Dan!',
             ] }] },
+
+            { when: { flag: 'evilYZ' }, do: [
+              { pose: { YZ: 'evil'} },
+              { talk: 'YZ', lines: [
+                'There is no escape.',
+              ] },
+            ] },
             
             { use: 'fullNote', do: [{ talk: 'YZ', lines: [
               'That\'s some sort of numbers, ya? Too bad I left my phone in the office with Amaris.',
@@ -289,6 +352,22 @@ window.STORY = {
               { who: 'player', text: 'Is this yours?' },
               'Why of course. Not doubt about it. Uh-huh.',
             ] }] },
+
+            { use: 'cleanID', when: { notFlag: 'infoGathered' }, do: [{ talk: 'YZ', lines: [
+              { who: 'player', text: 'This is not yours.' },
+              'I thought it was. I guess it\'s not.',
+            ] } ]},
+
+            { use: 'cleanID', when: { flag: 'infoGathered' }, 
+            do: [{ talk: 'YZ', lines: [
+                    'Poor Josh.',
+                    { who: 'player', text: 'Did you cut off Josh\'s hand?' }] 
+                },
+                { pose: { YZ: 'evil'} },
+                { talk: 'YZ', lines: ['See for yourself.'] },
+                { give: 'knife' },
+                { set: 'evilYZ' },
+            ]},
 
             { use: 'JST', do: [
               { pose: { YZ: 'sad' } },

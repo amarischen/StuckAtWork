@@ -196,8 +196,12 @@
       return say(TEXT.cantCombine);
     }
 
-    select(id);
     const item = S.items[id] || { name: id };
+    // Items with `interactions` (e.g. a phone) do something when clicked
+    const action = (item.interactions || []).find((i) => check(i.when));
+    if (action) return runBusy(action.do);
+
+    select(id);
     say(item.desc ? `${item.name} — ${item.desc}` : item.name);
   }
 
@@ -232,6 +236,8 @@
     for (const a of list(actions)) {
       if (state.ended) return;
       if (a.say != null) say(a.say);
+      if (a.link) $('message').append(' ', makeLink(a.link));
+      if (a.popup) await popup(a.popup);
       for (const [id, p] of Object.entries(a.pose || {})) state.poses[id] = p;
       if (a.lines) await dialogue(a.lines, a.talk);
       for (const id of list(a.give)) {
@@ -348,6 +354,46 @@
     stage.classList.add('shake');
     if (c.sound) new Audio(c.sound).play().catch(() => {});
     await sleep(900);
+  }
+
+  // ---------- links & popups ----------
+  // A link is a URL string or { text, url }
+  function makeLink(l) {
+    const { url, text } = typeof l === 'string' ? { url: l } : l;
+    const el = document.createElement('a');
+    el.href = url;
+    el.target = '_blank';
+    el.rel = 'noopener';
+    el.textContent = fmt(text || url);
+    el.style.color = '#e55';
+    return el;
+  }
+
+  // A window over the room: { title, text, link, button }
+  function popup(cfg) {
+    return new Promise((resolve) => {
+      const el = document.createElement('div');
+      el.className = 'overlay panel-center show';
+      const h = document.createElement('h1');
+      h.textContent = fmt(cfg.title || '');
+      const p = document.createElement('p');
+      p.textContent = fmt(cfg.text || '');
+      el.append(h, p);
+      if (cfg.link) {
+        const a = makeLink(cfg.link);
+        a.style.fontSize = '1.3em';
+        el.append(a);
+      }
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = cfg.button || 'Close';
+      b.onclick = () => {
+        el.remove();
+        resolve();
+      };
+      el.append(b);
+      $('stage').append(el);
+    });
   }
 
   // ---------- ending ----------
