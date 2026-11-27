@@ -17,7 +17,8 @@
  *   { set: 'flag' }    { unset: 'flag' }     remember things
  *   { scare: 'TEXT' }  or { scare: { text, image, sound } }   jump scare
  *   { code: { prompt, answer, success: [...], fail: [...] } } password / keypad
- *   { end: { title, text } }                 ending screen
+ *   { end: { id, title, text } }             ending screen; id = one of `endings` below
+ *   { checkpoint: true }                     save this moment; endings offer "go back" to it
  *   { say: 'text', link: 'https://…' }       clickable link in the message bar (or link: { text, url })
  *   { popup: { title, text, link, button } } a window over the room with a Close button
  *
@@ -31,11 +32,30 @@
 
 const GIFT_CARD_URL = 'https://youtu.be/dQw4w9WgXcQ';
 
+// Ending 2 can be reached two ways (hand on door, or Amaris's hand on door), so it lives here once
+const COLD_SWEAT = [
+  { lines: ['With a hand on each side, you heave. The door groans… and gives way.'] },
+  { end: {
+    id: 'coldSweat',
+    title: 'COLD SWEAT',
+    text: 'You jolt awake, drenched in cold sweat.\n\nIt was just a dream… right?\n\nWhy are your hands so sticky?',
+  } },
+];
+
 window.STORY = {
   title: 'ESCAPE DETKIN',
   startRoom: 'office',
   inventorySlots: 8,
   showLabels: false,
+
+  // The 3 endings (order = order on the tracker)
+  endings: [
+    { id: 'neverWake', title: 'Never Wakes Up' },
+    { id: 'coldSweat', title: 'Cold Sweat' },
+    { id: 'examTime',  title: 'Exam Time' },
+  ],
+  checkpointButton: '↺ Go back to the knife',
+  checkpointText: 'You find yourself back in the hallway, knife in hand…',
 
   // Characters
   player: {
@@ -68,7 +88,7 @@ window.STORY = {
   items: {
     smallKey:   { name: 'Small key',        icon: '🗝️', desc: 'Tiny. Fits a drawer, maybe.' },
     noteYellow: { name: 'Second note',      icon: '🏷', desc: 'Scrawled: "#-TEA". The first half is smudged.' },
-    noteOrange: { name: 'First note',       icon: '🏷', desc: 'Scrawled: "HEY-#". The latter half is smudged."' },
+    noteOrange: { name: 'First note',       icon: '🏷', desc: 'Scrawled: "HEY-#". The latter half is smudged.' },
     fullNote:   { name: 'Full note',        icon: '📜', desc: 'Scrawled: "HEY10TEA".' },
     PennID:     { name: 'Penn Card',        icon: '⬛', desc: 'It looks old and worn. You can\'t distinguish the person on it.' },
     cleanID:    { name: 'Clean Penn Card',  icon: '🪪', desc: 'The ID photo shows a young man.' },
@@ -76,9 +96,11 @@ window.STORY = {
     cake:       { name: 'Raspberry cake',   icon: '🍰', desc: 'A slice of cake. Tastes like twenty-one.' },
     JST:        { name: '2mm JST wires',    icon: '🪢', desc: 'A handful.' },
     bobbyPin:   { name: 'Hair pin',         icon: '📎', desc: 'A small metal hair clip.' },
-    hand:       { name: 'Severed hand',     icon: '🖐️', desc: 'It\'t calloused from holding a camera, perhaps.' },
+    hand:       { name: 'Severed hand',     icon: '🖐️', desc: 'It\'s calloused from holding a camera, perhaps.' },
     wipe:       { name: 'Wipe',             icon: '🧻', desc: 'Classic paper towels.' },
     knife:      { name: 'Knife',            icon: '🗡️', desc: 'Perfectly sharp yet reeks of rust.' },
+    hand2:      { name: 'Amaris\'s hand',   icon: '🤚', desc: 'Still warm. You try not to think about it.' },
+    chicken:    { name: 'Chicken',          icon: '🍗', desc: 'Divinely crispy. Either from Vivi\'s or McDonald\'s.' },
     phone: {
       name: 'Phone', icon: '📱', desc: 'You can call someone with this.',
       interactions: [
@@ -196,6 +218,14 @@ window.STORY = {
           id: 'lock3', icon: '🔒',
           x: 75, y: 23, w: 10, h: 10,
           interactions: [
+            { use: 'knife', when: { notFlag: 'unlocked3' }, do: [
+              { set: 'unlocked3' },
+              { lines: [
+                'You slash the knife into the lock. It snaps open.',
+                'Seems like Zeno left the Bible here as a joke.',
+              ] },
+              { give: 'bible' },
+            ] },
             { when: { flag: 'unlocked3' }, do: [{ say: 'Couple of ribbon cables.' }] },
             { do: [{ say: 'The regular cabinet 3 lock. Unfortunately the keys are not rendered in your dreams.'}],
             } ] },
@@ -213,9 +243,18 @@ window.STORY = {
         },
 
         {
-          id: 'AC', character: 'AC', image: 'assets/charAC_default.JPG',
+          id: 'AC', character: 'AC',
           x: 50, y: 45, w: 30, h: 40,
+          showIf: { notFlag: 'acDead' },      // gone after ending-2 route
           interactions: [
+            {use: 'knife', do: [
+              { talk: 'AC', lines: ['Easy there. We can talk it out!'] },
+              { scare: { text: '...', image: 'assets/charAC_dead.png'} },
+              { set: 'acDead' },
+              { lines: ['You found a hand donor.'] },
+              { give: 'hand2' },
+              { talk: 'player', lines: ['That\'s... two hands now.'] },
+            ] },
             {use: 'hand', do: [
               { talk: 'AC', lines: [
                 'Eww, what the helly? I\'m not touching that.',
@@ -245,9 +284,13 @@ window.STORY = {
               do: [
                 {talk: 'AC', lines: [
                     {who: 'player', text: 'Hope the Bible makes you feel better.' },
-                    "Amen! This reminds me of Daniel 2:22: \"He reveals deep and mysterious things and knows what lies hidden in darkness\"",
-                    "For your troubles",
-            ] }] },
+                    "Amen! This reminds me of Daniel 2:22: \"He reveals deep and mysterious things and knows what lies hidden in darkness.\"",
+                    "For your troubles.",
+                ] },
+                { remove: 'bible' },
+                { give: 'chicken' },
+                { pose: {AC: 'default'}}
+            ] },
             { use: 'cake',
               do: [
                 {talk: 'AC', lines: ["Ah! Happy birthday! Enjoy your virtual cake.",] }] },
@@ -322,6 +365,22 @@ window.STORY = {
           id: 'exit', icon: '➡️',
           x: 21, y: 5, w: 10, h: 10,
           interactions: [
+            // Ending 3: Yi Lu is holding the door
+            { when: { flag: 'yzNormal' }, do: [
+              { talk: 'YZ', lines: ['Here, I got the door.'] },
+              { lines: ['You slip through the door into the light...'] },
+              { end: {
+                id: 'examTime',
+                title: 'EXAM TIME',
+                text: 'You wake up at your desk. Your alarm is ringing. You did not study for 580.\n\nHappy birthday!',
+              } },
+            ] },
+            // Ending 2: both hands
+            { use: 'hand',  when: { has: 'hand2' }, do: COLD_SWEAT },
+            { use: 'hand2', when: { has: 'hand' },  do: COLD_SWEAT },
+            { use: 'hand2', do: [
+              { say: 'The door budges slightly under the help of one hand.' },
+            ] },
             { use: 'hand', do: [
               { say: 'The door budges slightly under the help of one hand. ' },
               { lines: [{ who: 'player', text: 'One more hand will do it. I don\'t feel quite comfortable, but it is what it is.' }] },
@@ -337,6 +396,39 @@ window.STORY = {
               'Oh my god. Happy birthday, Dan!',
             ] }] },
 
+            // Ending 1: knife on Yi Lu
+            { use: 'knife', when: { flag: 'yzNormal' }, do: [
+              { talk: 'YZ', lines: ['Not cool! Put that away, I\'m holding the door for you!'] },
+            ] },
+            { use: 'knife', do: [
+              { pose: { YZ: 'evil' } },
+              { talk: 'YZ', lines: ['You really thought that would work on me?'] },
+              { scare: { text: 'Adios!' } },
+              { lines: ['Her laughter is the last thing you hear.'] },
+              { end: {
+                id: 'neverWake',
+                title: 'NEVER WAKES UP',
+                text: 'The hallway lights flicker out one by one.\n\nYou never wake up.',
+              } },
+            ] },
+
+            // Ending 3: chicken turns her back to normal
+            { use: 'chicken', do: [
+              { remove: 'chicken' },
+              { unset: 'evilYZ' },
+              { set: 'yzNormal' },
+              { pose: { YZ: 'yipee' } },
+              { talk: 'YZ', lines: [
+                { who: 'player', text: 'You\'re not you when you\'re hungry.' },
+                'Aiya, holy chicken! Beautiful. I feel like a new person.',
+                { who: 'player', text: 'Mad no longer?' },
+                'Yeah. Say, let me do something for you.',
+              ] },
+            ] },
+            { when: { flag: 'yzNormal' }, do: [
+              { talk: 'YZ', lines: ['The exit, how about that?'] },
+            ] },
+
             { when: { flag: 'evilYZ' }, do: [
               { pose: { YZ: 'evil'} },
               { talk: 'YZ', lines: [
@@ -350,7 +442,7 @@ window.STORY = {
 
             { use: 'PennID', do: [{ talk: 'YZ', lines: [
               { who: 'player', text: 'Is this yours?' },
-              'Why of course. Not doubt about it. Uh-huh.',
+              'Why of course. No doubt about it. Uh-huh.',
             ] }] },
 
             { use: 'cleanID', when: { notFlag: 'infoGathered' }, do: [{ talk: 'YZ', lines: [
@@ -367,6 +459,7 @@ window.STORY = {
                 { talk: 'YZ', lines: ['See for yourself.'] },
                 { give: 'knife' },
                 { set: 'evilYZ' },
+                { checkpoint: true },          // endings can rewind to here
             ]},
 
             { use: 'JST', do: [
@@ -386,7 +479,7 @@ window.STORY = {
               { pose: { YZ: 'default' } },
               { talk: 'YZ', lines: [
                 'Thanks for the help!',
-                "Oh is Mary in offce? She left her bobby pin by the station earlier."
+                "Oh, is Mary in the office? She left her bobby pin by the station earlier."
               ] },
               { give: 'bobbyPin'},
             ] },

@@ -27,6 +27,17 @@
     ended: false,
   };
 
+  let checkpoint = null; // snapshot saved by { checkpoint: true }
+
+  // Endings collected so far (kept in the browser between plays)
+  const ENDINGS = S.endings || [];
+  const STORE_KEY = 'endings:' + S.title;
+  let collected = new Set();
+  try {
+    if (params.has('resetEndings')) localStorage.removeItem(STORE_KEY);
+    collected = new Set(JSON.parse(localStorage.getItem(STORE_KEY) || '[]'));
+  } catch {}
+
   const $ = (id) => document.getElementById(id);
   const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -254,6 +265,7 @@
         if (ok === true) await run(a.code.success);
         else if (ok === false) await run(a.code.fail);
       }
+      if (a.checkpoint) checkpoint = snapshot();
       if (a.go) await goTo(a.go);
       if (a.end) return showEnding(a.end);
       render();
@@ -352,7 +364,6 @@
     void f.offsetWidth; // restart CSS animations
     f.classList.add('on');
     stage.classList.add('shake');
-    if (c.sound) new Audio(c.sound).play().catch(() => {});
     await sleep(900);
   }
 
@@ -396,12 +407,97 @@
     });
   }
 
+  // ---------- checkpoint ----------
+  function snapshot() {
+    return {
+      room: state.room,
+      inventory: [...state.inventory],
+      flags: [...state.flags],
+      poses: { ...state.poses },
+    };
+  }
+
+  function restore(snap) {
+    Object.assign(state, {
+      room: snap.room,
+      inventory: [...snap.inventory],
+      flags: new Set(snap.flags),
+      poses: { ...snap.poses },
+      selected: null,
+      busy: false,
+      ended: false,
+    });
+    $('ending').classList.remove('show');
+    say(S.checkpointText || '');
+    render();
+  }
+
+  // ---------- endings tracker ----------
+  function endingsWidget(justEarned) {
+    const box = document.createElement('div');
+    box.className = 'endings-widget';
+    const label = document.createElement('div');
+    label.textContent = `Endings found: ${collected.size} / ${ENDINGS.length}`;
+    const chips = document.createElement('div');
+    chips.className = 'endings-list';
+    ENDINGS.forEach((e, i) => {
+      const chip = document.createElement('span');
+      const got = collected.has(e.id);
+      chip.textContent = `${i + 1}. ${got ? fmt(e.title) : '???'}`;
+      if (got) chip.classList.add('got');
+      if (e.id === justEarned) chip.classList.add('new');
+      chips.append(chip);
+    });
+    box.append(label, chips);
+    return box;
+  }
+
+  // Put the tracker into a screen, just before `beforeEl`
+  function placeWidget(screen, beforeEl, justEarned) {
+    if (!ENDINGS.length) return;
+    screen.querySelector('.endings-widget')?.remove();
+    screen.insertBefore(endingsWidget(justEarned), beforeEl);
+  }
+
+  function updateHud() {
+    if (!ENDINGS.length) return;
+    let hud = $('endings-hud');
+    if (!hud) {
+      hud = document.createElement('div');
+      hud.id = 'endings-hud';
+      $('stage').append(hud);
+    }
+    hud.textContent = `ENDINGS ${collected.size}/${ENDINGS.length}`;
+  }
+
   // ---------- ending ----------
+  // { end: { id, title, text } } — id matches one of S.endings
   function showEnding(end) {
     state.ended = true;
-    $('end-title').textContent = fmt(end.title);
+    if (end.id) {
+      collected.add(end.id);
+      try { localStorage.setItem(STORE_KEY, JSON.stringify([...collected])); } catch {}
+    }
+    const info = ENDINGS.find((e) => e.id === end.id) || {};
+    $('end-title').textContent = fmt(end.title || info.title || 'THE END');
     $('end-text').textContent = fmt(end.text || '');
-    $('ending').classList.add('show');
+
+    const screen = $('ending');
+    const again = $('again-btn');
+    let back = $('checkpoint-btn');
+    if (!back) {
+      back = document.createElement('button');
+      back.id = 'checkpoint-btn';
+      back.className = 'btn';
+      again.parentNode.insertBefore(back, again);
+    }
+    back.textContent = S.checkpointButton || '↺ Go back';
+    back.style.display = checkpoint ? '' : 'none';
+    back.onclick = () => restore(checkpoint);
+
+    placeWidget(screen, back, end.id);
+    updateHud();
+    screen.classList.add('show');
   }
 
   // ---------- debug: drag to measure hotspot rectangles ----------
@@ -449,15 +545,44 @@
       $('title-screen').classList.remove('show');
       runBusy([...list(S.intro), { go: state.room }]);
     };
-    // Preload every pose image so switching poses doesn't flicker
-    for (const c of [S.player, ...Object.values(S.characters)]) {
-      for (const v of Object.values(c.poses || {})) {
-        const src = poseLook(v).image;
-        if (src) new Image().src = src;
+    // Preload every image named anywhere in story.js (rooms, poses, jump scares…)
+    // so nothing pops in late, and warn about any file that can't be found.
+    const images = new Set();
+    (function walk(v) {
+      if (typeof v === 'string') {
+        if (/\.(png|jpe?g|gif|webp|svg)$/i.test(v)) images.add(v);
+      } else if (v && typeof v === 'object') {
+        Object.values(v).forEach(walk);
       }
+    })(S);
+    for (const src of images) {
+      const img = new Image();
+      img.onerror = () => {
+        console.warn('Missing image:', src);
+        if (DEBUG) say(`⚠ Missing image: ${src}`);
+      };
+      img.src = src;
     }
     if (DEBUG) setupDebug();
+    injectEndingStyles();
+    placeWidget($('title-screen'), $('start-btn'));
+    updateHud();
     render();
+  }
+
+  function injectEndingStyles() {
+    const css = document.createElement('style');
+    css.textContent = `
+      .endings-widget { width: min(440px, 90%); display: flex; flex-direction: column; gap: 8px;
+        align-items: center; font-size: 14px; color: #aaa; margin: 4px 0; }
+      .endings-list { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .endings-list span { padding: 3px 8px; border: 1px solid #333; background: #111; color: #555; }
+      .endings-list span.got { color: #ddd; border-color: #733; }
+      .endings-list span.new { color: #fff; border-color: #d33; box-shadow: 0 0 8px #d33; }
+      #endings-hud { position: absolute; top: 10px; right: 12px; z-index: 6; font-size: 13px;
+        color: #777; letter-spacing: .15em; }
+    `;
+    document.head.append(css);
   }
 
   init();
