@@ -5,31 +5,29 @@
  * Hotspot positions (x, y, w, h) are PERCENT of the room view (0–100).
  *
  * Conditions (used in `when`, `showIf`):
- *   { has: 'item' }   { notHas: 'item' }   { flag: 'x' }   { notFlag: 'x' }
+ *   { has: 'item' }   { flag: 'x' }   { notFlag: 'x' }
  *   Each can be a string or an array; all parts must be true.
  *
- * Actions (used in `do`, intro, onEnter, endings) — a list, run top to bottom:
+ * Actions (used in `do`, intro, onEnter) — a list, run top to bottom:
  *   { say: 'text' }                          short line in the message bar
  *   { talk: 'charId', lines: [...] }         dialogue; a line is a string (spoken by talk)
  *                                            or { who: 'player' | 'charId', text: '...' }
  *   { lines: [...] }                         no talk = narrator (italic, no portrait)
+ *   { pose: { YZ: 'evil' } }                 change a character's look from now on
  *   { give: 'item' }   { remove: 'item' }    inventory
  *   { set: 'flag' }    { unset: 'flag' }     remember things
- *   { scare: 'TEXT' }  or { scare: { text, image, sound } }   jump scare
- *   { code: { prompt, answer, success: [...], fail: [...] } } password / keypad
- *   { code: { prompt, options: [{ answer, when?, do }], fail } }  keypad with several right answers
+ *   { scare: { text, image, sound } }        jump scare
+ *   { code: { prompt, answer, success, fail } }                   keypad with one answer
+ *   { code: { prompt, options: [{ answer, when?, do }], fail } }  keypad with several answers
  *                                            (case, spaces and dashes are ignored)
- *   { end: { id, title, text } }             ending screen; id = one of `endings` below
+ *   { popup: { title, text, link: { text, url } } }   window with a Close button
  *   { checkpoint: true }                     save this moment; endings offer "go back" to it
- *   { say: 'text', link: 'https://…' }       clickable link in the message bar (or link: { text, url })
- *   { popup: { title, text, link, button } } a window over the room with a Close button
+ *   { end: { id, title, text } }             ending screen; id = one of `endings` below
  *
- * Items can have `interactions` too (list of { when?, do }): clicking the item runs
- * the first match instead of selecting it. Used for the phone.
- *
- * Interactions: a hotspot's list of { use?, when?, do }.
+ * Interactions: a hotspot's (or item's) list of { use?, when?, do }.
  *   The FIRST one whose conditions match runs, so put special cases first.
  *   `use: 'item'` means the player selected that inventory item and clicked here.
+ *   Items with interactions do something when clicked instead of being selected.
  */
 
 const GIFT_CARD_URL = 'https://youtu.be/dQw4w9WgXcQ';
@@ -40,7 +38,7 @@ const COLD_SWEAT = [
   { end: {
     id: 'coldSweat',
     title: 'COLD SWEAT',
-    text: 'You jolt awake, drenched in cold sweat.\n\nIt was just a dream… right?\n\nHappy birthday!',
+    text: 'You jolt awake, drenched in cold sweat.\n\nIt was just a dream... right?\n\nHappy birthday!',
   } },
 ];
 
@@ -52,7 +50,7 @@ const NEVER_WAKES_UP = [
     { end: {
         id: 'neverWake',
         title: 'NEVER WAKES UP',
-        text: 'The hallway lights flicker out one by one.\n\nYou never wake up.\n\n Happy birthday!',
+        text: 'The hallway lights flickered out one by one.\n\nYou never wake up.\n\n Happy birthday!',
     } },
 ];
 
@@ -66,19 +64,35 @@ const EXAM_TIME = [
     } },
 ];
 
+const MONSTER = [
+    { talk: 'YZ', lines: ['What is that?'] },
+    { pose: { YZ: 'dead' } },
+    { scare: { text: 'You strike Yi Lu down.', image: 'assets/charYZ_dead.png', sound: 'assets/sounds/short.mp3' } },
+    { set: 'yzDead' },
+    { end: {
+        id: 'monster',
+        title: 'WHERE ARE THE PEOPLE?',
+        text: 'You killed them.\n\nYou woke up, overwhelmed by guilt.\n\nHappy birthday!',
+    } },
+];
+
 // ============================================================
 
 window.STORY = {
   title: 'ESCAPE DETKIN',
   startRoom: 'office',
   inventorySlots: 10,
-  showLabels: false,
 
-  // The 3 endings (order = order on the tracker)
+  // Background music: loops forever, starts when the player clicks Begin
+  music: 'assets/sounds/ambient.mp3',
+  musicVolume: 0.4,                    // 0 = silent, 1 = full volume
+
+  // The endings (order = order on the tracker)
   endings: [
     { id: 'neverWake', title: 'Never Wakes Up' },
     { id: 'coldSweat', title: 'Cold Sweat' },
     { id: 'examTime',  title: 'Exam Time' },
+    { id: 'monster',   title: 'Where are the people?' },
   ],
   checkpointButton: '↺ Go back to when Yi Lu handed you the knife.',
   checkpointText: 'You find yourself back in the hallway, knife in hand...',
@@ -103,6 +117,7 @@ window.STORY = {
         sad:     'assets/charYZ_sad.png',
         yipee:   'assets/charYZ_yipee.png',
         evil:    'assets/charYZ_evil.png',
+        dead:    'assets/charYZ_dead.png',
       },
       pose: 'default',
     },
@@ -128,6 +143,7 @@ window.STORY = {
     chicken:    { name: 'Chicken',          icon: '🍗', desc: 'Divinely fried. Either from Vivi\'s or McDonald\'s.' },
     battery:    { name: 'Battery',          icon: '🔋', desc: 'Charged.' },
     kindle:     { name: 'Kindle',           icon: '🔲', desc: 'A Kindle e-ink display. It\'s dead.' },
+    arm:        { name: 'Holy Murderer',    icon: '🦾', desc: 'An enchanted or cursed arm, depending on who you ask. Kills evil.' },
 
     contacts:   { name: 'Contacts',         icon: '📓', desc: 'A list of phone numbers.',
                 interactions: [
@@ -190,6 +206,7 @@ window.STORY = {
     { a: 'noteYellow', b: 'noteOrange', do: [{ remove: ['noteYellow', 'noteOrange'] }, { give: 'fullNote' }] },
     { a: 'PennID',     b: 'wipe',       do: [{ remove: ['PennID', 'wipe'] }, { give: 'cleanID' }] },
     { a: 'battery',    b: 'kindle',     do: [{ remove: ['battery', 'kindle'] }, { give: 'bible' }] },
+    { a: 'hand2',      b: 'bible',      do: [{ remove: ['hand2', 'bible'] }, { give: 'arm' }] },
   ],
 
   // Plays once, when the player clicks Begin
@@ -287,8 +304,9 @@ window.STORY = {
               { give: 'kindle' },
             ] },
             { when: { flag: 'unlocked3' }, do: [{ say: 'Couple of ribbon cables.' }] },
-            { do: [{ say: 'The regular cabinet 3 lock. Unfortunately the keys are not rendered in your dreams.'}],
-            } ] },
+            { do: [{ say: 'The regular cabinet 3 lock. Unfortunately the keys are not rendered in your dreams.' }] },
+          ],
+        },
 
         {
           id: 'pennCard', icon: '🟥',
@@ -460,16 +478,20 @@ window.STORY = {
           ],
         },
         {
-          id: 'YZ', character: 'YZ', image: 'assets/charYZ_default.png',
+          id: 'YZ', character: 'YZ',
           x: 10, y: 40, w: 30, h: 40,
+          showIf: { notFlag: 'yzDead' },
           interactions: [
             { use: 'cake', do: [{ talk: 'YZ', lines: [
               'Oh my god. Happy birthday, Dan!',
             ] }] },
 
             { use: 'knife', when: { flag: 'yzNormal' }, do: [
-              { talk: 'YZ', lines: ['Not cool! Put that thing away!'] },
+              { talk: 'YZ', lines: ['Not cool! Put that thing down.'] },
+              { say: 'You can\'t kill her with her own weapon.'}
             ] },
+
+            { use: 'arm', when: { flag: 'evilYZ' }, do: MONSTER },
 
             // Ending 1: knife on Yi Lu
             { use: 'knife', do: NEVER_WAKES_UP },

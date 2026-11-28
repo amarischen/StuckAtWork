@@ -26,22 +26,8 @@ body { display: flex; align-items: center; justify-content: center; }
 #scene {
   position: absolute;
   inset: 0;
-  background-size: cover;
-  background-position: center;
+  background: #111 center / cover no-repeat;
   animation: flicker 7s infinite;
-}
-/* Placeholder room name when no image is set */
-#scene:not([data-placeholder=""])::before {
-  content: attr(data-placeholder);
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(18px, 4vw, 40px);
-  color: rgba(255, 255, 255, 0.07);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
 }
 /* Vignette */
 #stage::after {
@@ -65,41 +51,33 @@ body { display: flex; align-items: center; justify-content: center; }
   align-items: center;
   justify-content: center;
   font-size: clamp(16px, 3.4vw, 36px);
-  border-radius: 6px;
-  transition: background 0.2s, box-shadow 0.2s;
 }
+.hotspot img { width: 100%; height: 100%; object-fit: contain; }
 /* Glow that hugs the icon / transparent PNG outline */
 .hotspot .pic { transition: filter 0.2s; pointer-events: none; line-height: 1; }
 .hotspot:hover .pic {
   filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.4));
 }
-/* Bare hotspots (no icon/image): soft box highlight */
-.hotspot.bare:hover {
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.15);
-}
-.hotspot img { width: 100%; height: 100%; object-fit: contain; }
+/* Debug labels (?debug) */
 .hotspot .tag {
   position: absolute;
   bottom: 100%;
   left: 50%;
   transform: translateX(-50%);
   font: 12px "Courier New", monospace;
-  color: #ccc;
+  color: #f0f;
   background: rgba(0, 0, 0, 0.85);
   padding: 2px 6px;
   white-space: nowrap;
-  opacity: 0;
   pointer-events: none;
 }
-.hotspot:hover .tag { opacity: 1; }
-body.debug .hotspot { outline: 2px dashed #f0f; }
-body.debug .hotspot .tag { opacity: 1; color: #f0f; }
 
 /* ---------- Exits (arrows) ---------- */
 #exits { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .exit {
   position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
   pointer-events: auto;
   background: rgba(0, 0, 0, 0.45);
   color: #999;
@@ -109,13 +87,24 @@ body.debug .hotspot .tag { opacity: 1; color: #f0f; }
   cursor: pointer;
 }
 .exit:hover { color: #fff; background: rgba(0, 0, 0, 0.75); }
-.exit.left  { left: 8px;  top: 50%; transform: translateY(-50%); }
-.exit.right { right: 8px; top: 50%; transform: translateY(-50%); }
-.exit.up    { top: 8px;    left: 50%; transform: translateX(-50%); }
-.exit.back  { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.exit.left  { left: 8px; }
+.exit.right { right: 8px; }
 
-/* ---------- Inventory + message bar ---------- */
-#inventory { display: flex; gap: 6px; padding: 8px 0; flex-wrap: wrap; }
+#room-name, #endings-hud {
+  position: absolute;
+  top: 10px;
+  z-index: 6;
+  font-size: 13px;
+  color: #777;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+#room-name { left: 12px; }
+#endings-hud { right: 12px; }
+
+/* ---------- Inventory, music button, message bar ---------- */
+#bar { display: flex; align-items: flex-start; gap: 6px; padding: 8px 0; }
+#inventory { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
 .slot {
   width: 64px;
   height: 64px;
@@ -130,6 +119,15 @@ body.debug .hotspot .tag { opacity: 1; color: #f0f; }
 .slot.filled:hover { border-color: #666; }
 .slot img { max-width: 90%; max-height: 90%; }
 .slot.selected { border-color: #c33; box-shadow: 0 0 10px #c33; }
+#mute-btn {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  background: #111;
+  border: 1px solid #333;
+  cursor: pointer;
+}
+#mute-btn:hover { border-color: #666; }
 #message { min-height: 1.4em; color: #bbb; font-size: 15px; padding: 0 2px; }
 
 /* ---------- Overlays ---------- */
@@ -152,8 +150,8 @@ body.debug .hotspot .tag { opacity: 1; color: #f0f; }
   letter-spacing: 0.1em;
   text-shadow: 0 0 14px #600;
 }
-.panel-center h2 { margin: 0; color: #ddd; font-size: clamp(16px, 2.4vw, 24px); }
 .panel-center p { max-width: 70ch; line-height: 1.5; margin: 0; white-space: pre-line; }
+.popup-link { color: #e55; font-size: 1.3em; }
 
 button.btn {
   font: inherit;
@@ -197,7 +195,7 @@ button.btn:hover { border-color: #c33; color: #fff; }
 #dlg-text.narration { font-style: italic; color: #aaa; }
 .hint { position: absolute; right: 10px; bottom: 6px; font-size: 11px; color: #666; }
 
-/* Code pad */
+/* Keypad */
 #code-input {
   font: 28px "Courier New", monospace;
   width: 8em;
@@ -210,20 +208,21 @@ button.btn:hover { border-color: #c33; color: #fff; }
   outline: none;
 }
 
-/* Accusation */
-.suspects { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
-.suspect {
-  width: 140px;
-  padding: 10px;
-  background: #111;
-  border: 1px solid #333;
-  color: #ddd;
-  font: inherit;
-  cursor: pointer;
+/* Endings tracker */
+.endings-widget {
+  width: min(440px, 90%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: #aaa;
+  margin: 4px 0;
 }
-.suspect:hover { border-color: #c33; }
-.suspect .face { height: 90px; font-size: 56px; display: flex; align-items: center; justify-content: center; }
-.suspect .face img { max-height: 90px; max-width: 100%; }
+.endings-list { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.endings-list span { padding: 3px 8px; border: 1px solid #333; background: #111; color: #555; }
+.endings-list span.got { color: #ddd; border-color: #733; }
+.endings-list span.new { color: #fff; border-color: #d33; box-shadow: 0 0 8px #d33; }
 
 /* ---------- Jump scare + effects ---------- */
 #flash {
