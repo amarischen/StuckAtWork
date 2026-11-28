@@ -261,9 +261,17 @@
       if (a.scare) await scare(a.scare);
       if (a.wait) await sleep(a.wait);
       if (a.code) {
-        const ok = await codepad(a.code);
-        if (ok === true) await run(a.code.success);
-        else if (ok === false) await run(a.code.fail);
+        const typed = await codepad(a.code);
+        if (typed !== null) {
+          // Ignore case, spaces and dashes: "555-0100" = "5550100", "HEY-10-TEA" = "hey10tea"
+          const norm = (v) => String(v).toLowerCase().replace(/[^a-z0-9]/g, '');
+          const options = [
+            ...(a.code.options || []),
+            ...(a.code.answer != null ? [{ answer: a.code.answer, do: a.code.success }] : []),
+          ];
+          const hit = options.find((o) => check(o.when) && list(o.answer).map(norm).includes(norm(typed)));
+          await run(hit ? hit.do : a.code.fail);
+        }
       }
       if (a.checkpoint) checkpoint = snapshot();
       if (a.go) await goTo(a.go);
@@ -328,7 +336,7 @@
   }
 
   // ---------- code prompt ----------
-  // Resolves true (right), false (wrong) or null (player backed out).
+  // Resolves with what the player typed, or null if they backed out.
   function codepad(cfg) {
     return new Promise((resolve) => {
       const pad = $('codepad');
@@ -337,13 +345,12 @@
       input.value = '';
       pad.classList.add('show');
       setTimeout(() => input.focus(), 0);
-      const norm = (s) => String(s).trim().toLowerCase();
       const close = (result) => {
         pad.classList.remove('show');
         $('code-ok').onclick = $('code-cancel').onclick = input.onkeydown = null;
         resolve(result);
       };
-      $('code-ok').onclick = () => close(list(cfg.answer).map(norm).includes(norm(input.value)));
+      $('code-ok').onclick = () => close(input.value);
       $('code-cancel').onclick = () => close(null);
       input.onkeydown = (e) => {
         if (e.key === 'Enter') $('code-ok').click();
@@ -364,7 +371,8 @@
     void f.offsetWidth; // restart CSS animations
     f.classList.add('on');
     stage.classList.add('shake');
-    await sleep(900);
+    if (c.sound) new Audio(c.sound).play().catch(() => {});
+    await sleep(2000);
   }
 
   // ---------- links & popups ----------

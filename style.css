@@ -239,8 +239,8 @@ button.btn:hover { border-color: #c33; color: #fff; }
   padding: 20px;
   font-size: clamp(28px, 7vw, 80px);
   font-weight: bold;
-  color: #fff;
-  background: #500 center / cover no-repeat;
+  color: #3d0101;
+  background: rgb(145, 16, 16) center / cover no-repeat;
 }
 #flash.on { animation: scare 0.9s ease-out forwards; }
 #stage.shake { animation: shake 0.4s; }
