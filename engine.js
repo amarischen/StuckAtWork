@@ -1,6 +1,4 @@
 /*
- * Tiny point-and-click engine (Cube Escape style). The game itself lives in story.js.
- *
  * Developer helpers (add to the URL):
  *   ?resetEndings        forget the endings collected in this browser
  */

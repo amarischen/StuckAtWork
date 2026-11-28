@@ -24,8 +24,6 @@
  *   { checkpoint: true }                     save this moment; endings offer "go back" to it
  *   { end: { id, title, text } }             ending screen; id = one of `endings` below
  *
- * Interactions: a hotspot's (or item's) list of { use?, when?, do }.
- *   The FIRST one whose conditions match runs, so put special cases first.
  *   `use: 'item'` means the player selected that inventory item and clicked here.
  *   Items with interactions do something when clicked instead of being selected.
  */
@@ -38,7 +36,7 @@ const COLD_SWEAT = [
   { end: {
     id: 'coldSweat',
     title: 'COLD SWEAT',
-    text: 'You jolt awake, drenched in cold sweat.\n\nIt was just a dream... right?\n\nHappy birthday!',
+    text: 'You jolt awake, drenched in cold sweat.\n\nDid you really need that high five?\n\nHappy birthday!',
   } },
 ];
 
@@ -55,8 +53,16 @@ const NEVER_WAKES_UP = [
 ];
 
 const EXAM_TIME = [
-    { talk: 'YZ', lines: ['Here, I got the door.'] },
-    { lines: ['You slip through the door into the light...'] },
+    { remove: 'chicken' },
+    { unset: 'evilYZ' },
+    { pose: { YZ: 'yipee' } },
+    { talk: 'YZ', lines: [
+                { who: 'player', text: 'You\'re not you when you\'re hungry.' },
+                'Aiya, holy chicken! Beautiful. I feel like a new person.',
+                { who: 'player', text: 'Mad no longer?' },
+                'Yeah. Say, let me do something for you.'
+              ] },
+    { lines: ['She holds the door for you. You slip through into the light...'] },
     { end: {
         id: 'examTime',
         title: 'EXAM TIME',
@@ -71,8 +77,8 @@ const MONSTER = [
     { set: 'yzDead' },
     { end: {
         id: 'monster',
-        title: 'WHERE ARE THE PEOPLE?',
-        text: 'You killed them.\n\nYou woke up, overwhelmed by guilt.\n\nHappy birthday!',
+        title: 'MONSTER',
+        text: 'You killed the evil in the shape of your friend.\n\nWhy do you feel like you could\'ve saved her?\n\nHappy birthday!',
     } },
 ];
 
@@ -92,7 +98,7 @@ window.STORY = {
     { id: 'neverWake', title: 'Never Wakes Up' },
     { id: 'coldSweat', title: 'Cold Sweat' },
     { id: 'examTime',  title: 'Exam Time' },
-    { id: 'monster',   title: 'Where are the people?' },
+    { id: 'monster',   title: 'Monster' },
   ],
   checkpointButton: '↺ Go back to when Yi Lu handed you the knife.',
   checkpointText: 'You find yourself back in the hallway, knife in hand...',
@@ -121,34 +127,34 @@ window.STORY = {
       },
       pose: 'default',
     },
-    alex:     { name: 'Alex (on the phone)',     icon: '📞' },
-    freshman: { name: 'Freshman (on the phone)', icon: '📞' },
-    sid:      { name: 'Sid (on the phone)',      icon: '📞' },
+    alex:     { name: 'Alex (on the phone)',         icon: '📞' },
+    freshman: { name: 'Freshman (on the phone)',     icon: '📞' },
+    buck:     { name: 'Evan Buckley (recording)',    icon: '📞' },
   },
 
   items: {
     noteYellow: { name: 'Second note',      icon: '🏷', desc: 'Scrawled: "##TEA". The first half is smudged.' },
-    noteOrange: { name: 'First note',       icon: '🏷', desc: 'Scrawled: "HEY##". The latter half is smudged.' },
+    noteOrange: { name: 'First note',       icon: '🏷', desc: 'Scrawled: "HEY##". The second half is smudged.' },
     fullNote:   { name: 'Full note',        icon: '📜', desc: 'Scrawled: "HEY10TEA".' },
-    PennID:     { name: 'Penn Card',        icon: '🟥', desc: 'It looks old and worn. You can\'t distinguish the person on it.' },
-    cleanID:    { name: 'Clean Penn Card',  icon: '🪪', desc: 'The ID photo shows a young man.' },
-    bible:      { name: 'Digital kindle',   icon: '🌅', desc: 'The new testament is loaded. Who\'s religious like that?' },
-    cake:       { name: 'Raspberry cake',   icon: '🍰', desc: 'A slice of cake. Tastes like twenty-one.' },
-    JST:        { name: '2mm JST wires',    icon: '🪢', desc: 'Tangled.' },
+    PennID:     { name: 'Yucky Penn ID',    icon: '🟥', desc: 'Drenched in red liquid. You can\'t distinguish the person on it.' },
+    cleanID:    { name: 'Clean Penn ID',    icon: '🪪', desc: 'The identification photo shows a young man.' },
+    bible:      { name: 'Kindle',           icon: '🌅', desc: 'The new testament is loaded. Who\'s religious like that?' },
+    cake:       { name: 'Raspberry cake',   icon: '🍰', desc: 'Tastes like twenty-one.' },
+    JST:        { name: '2mm JST wires',    icon: '🪢', desc: 'Tangled. Yi Lu wants these somewhere.' },
     bobbyPin:   { name: 'Hair pin',         icon: '📎', desc: 'Small and metallic.' },
     hand:       { name: 'Severed hand',     icon: '🖐️', desc: 'Found in a box. It\'s calloused from holding a camera, perhaps.' },
-    wipe:       { name: 'Wipe',             icon: '🧻', desc: 'Classic paper towels.' },
-    knife:      { name: 'Knife',            icon: '🗡️', desc: 'Perfectly sharp yet reeks of rust.' },
+    wipe:       { name: 'Wipe',             icon: '🧻', desc: 'Regular ol\' paper towels.' },
+    knife:      { name: 'Knife',            icon: '🗡️', desc: 'Perfectly sharp and reeks of rust.' },
     hand2:      { name: 'Amaris\'s hand',   icon: '🤚', desc: 'Still warm. You try not to think about it.' },
     chicken:    { name: 'Chicken',          icon: '🍗', desc: 'Divinely fried. Either from Vivi\'s or McDonald\'s.' },
-    battery:    { name: 'Battery',          icon: '🔋', desc: 'Charged.' },
-    kindle:     { name: 'Kindle',           icon: '🔲', desc: 'A Kindle e-ink display. It\'s dead.' },
-    arm:        { name: 'Holy Murderer',    icon: '🦾', desc: 'An enchanted or cursed arm, depending on who you ask. Kills evil.' },
+    battery:    { name: 'Battery',          icon: '🔋', desc: 'Powerful stuff.' },
+    kindle:     { name: 'Kindle',           icon: '🔲', desc: 'An e-ink display. It\'s dead.' },
+    arm:        { name: 'Sentient arm',     icon: '💪', desc: 'Generated from a ritual. It lacks an identity.' },
+    arm2:       { name: 'Identified arm',   icon: '💪🏽', desc: 'Josh\'s arm, in magical form. It is hungry for power first, revenge second.' },
+    arm3:       { name: 'Electric arm',     icon: '🦾', desc: 'Pumped and seaking revenge. It kills only evil.'},
 
     contacts:   { name: 'Contacts',         icon: '📓', desc: 'A list of phone numbers.',
-                interactions: [
-                { do: [{ popup: { title: 'Contacts', text: 'Alex: 206\nFreshie: 555\nSid: 215' } }] },
-                ]},
+                interactions: [{ do: [{ popup: { title: 'Contacts', text: 'Alex: 206\nFreshie: 555\nBuck: 118' } }] }]},
 
     phone:      { name: 'Phone',            icon: '📱', desc: 'You can call someone with this.',
       interactions: [
@@ -164,6 +170,7 @@ window.STORY = {
                 text: 'I got you a HeyTea gift card. I promise it is not a scam.',
                 link: { text: '🎁 Claim your gift card 🎁', url: GIFT_CARD_URL },
               } },
+              { say: "You felt that something has triggered."}
             ] },
 
             // Alex, first call: orders the restock -> delivery appears in the hallway
@@ -186,14 +193,14 @@ window.STORY = {
               { talk: 'player', lines: ['Hey, the drawers in the office need cleaning up.'] },
               { lines: ['*Click.*', 'They hung up.'] },
             ] },
-            // Sid
-            { answer: '215', do: [
-              { talk: 'sid', lines: [
-                'What\'s up?',
-                { who: 'player', text: 'Hi Sid, this is Daniel. Can you take me out of Detkin?' },
-                'Oh hey, Daniel. You\'re funny. Anyways, happy birthday!'] 
+            // buck
+            { answer: '118', do: [
+              { talk: 'player', lines: ['Who is this?'] },
+              { talk: 'buck', lines: [
+                "This is a voice recording that we have discovered a mysterious ritual that combines two objects, with one of the objects being a human body part and the other being a weapon.",
+                'An item is said to be produced from the ritual. Investigations are being done on the ritual products. Ending recording.'] 
               },
-              { lines: ['No one wants you to leave.']}] },
+              { lines: ['Perhaps you could use that information with the materials at hand.']}] },
           ],
           fail: [{ say: 'The number you have dialed is not in service.' }],
         } }] },
@@ -206,7 +213,9 @@ window.STORY = {
     { a: 'noteYellow', b: 'noteOrange', do: [{ remove: ['noteYellow', 'noteOrange'] }, { give: 'fullNote' }] },
     { a: 'PennID',     b: 'wipe',       do: [{ remove: ['PennID', 'wipe'] }, { give: 'cleanID' }] },
     { a: 'battery',    b: 'kindle',     do: [{ remove: ['battery', 'kindle'] }, { give: 'bible' }] },
-    { a: 'hand2',      b: 'bible',      do: [{ remove: ['hand2', 'bible'] }, { give: 'arm' }] },
+    { a: 'hand',       b: 'knife',      do: [{ remove: ['hand', 'knife'] }, { give: 'arm' }] },
+    { a: 'arm',        b: 'cleanID',    do: [{ remove: ['arm', 'cleanID'] }, { give: 'arm2' }] },
+    { a: 'arm2',       b: 'battery',    do: [{ remove: ['arm2', 'battery'] }, { give: 'arm3' }] },
   ],
 
   // Plays once, when the player clicks Begin
@@ -254,6 +263,7 @@ window.STORY = {
             {use: 'JST', do: [
               { remove: 'JST' },
               { set: 'JSTaway' },
+              { talk: 'player', lines: ['I should let Yi Lu know that I\'ve put these back.']}
             ] },
             { when: { flag: 'drawerOrange_Open' }, do: [{ say: 'Bunch of wires.' }] },
             { do: [
@@ -297,9 +307,10 @@ window.STORY = {
           interactions: [
             { use: 'knife', when: { notFlag: 'unlocked3' }, do: [
               { set: 'unlocked3' },
+              { remove: 'knife'},
               { lines: [
                 'You slash the knife into the lock. It snaps open.',
-                'You see a display bought by an ESE 1110 team.',
+                'You see a display bought by Zeno for Senior Design.',
               ] },
               { give: 'kindle' },
             ] },
@@ -312,37 +323,27 @@ window.STORY = {
           id: 'pennCard', icon: '🟥',
           x: 85, y: 75, w: 8, h: 10,
           showIf: { notFlag: 'gotPennID', flag: 'giftClaimed'},   // gone once picked up
-          interactions: [
-            { do: [
-              { set: 'gotPennID' },
-              { give: 'PennID' },
-            ] },
-          ],
+          interactions: [{ do: [{ set: 'gotPennID' }, { give: 'PennID' }] } ]
         },
 
         {
           id: 'AC', character: 'AC',
           x: 50, y: 45, w: 30, h: 40,
-          showIf: { notFlag: 'acDead' },      // gone after ending-2 route
+          showIf: { notFlag: 'acDead' },
           interactions: [
             {use: 'knife', do: [
               { talk: 'AC', lines: ['Easy there. We can talk it out!'] },
+              { remove: 'knife' },
               { scare: { text: 'And there she goes...', image: 'assets/charAC_dead.png', sound: 'assets/sounds/short.mp3' } },
               { set: 'acDead' },
               { lines: ['You found a hand donor.'] },
               { give: 'hand2' },
               { talk: 'player', lines: ['That\'s... a handful.'] },
             ] },
-            {use: 'hand', do: [
-              { talk: 'AC', lines: [
-                'Eww, what the helly? I\'m not touching that.',
-              ] },
-              { pose: {AC: 'disgust'}}
-            ] },
             {use: 'PennID', do: [
               { talk: 'AC', lines: [
-                {who: 'player', text: 'Is this yours?' },
-                'Oh wow that PennCard looks so dirty. How can you even tell who it belongs to?',
+                {who: 'player', text: 'Is this PennCard yours?' },
+                'Naw man! How can you even tell that\'s a PennCard? It just looks like a dirty red rectangle.',
               ] },
             ] },
             {use: 'cleanID', do: [
@@ -353,8 +354,9 @@ window.STORY = {
             ] },
             {use: 'fullNote', do: [
               { talk: 'AC', lines: [
-                {who: 'player', text: 'Do you have a phone?' },
-                'Wait, you don\'t have a phone? I got chu.',
+                {who: 'player', text: 'Do you have a phone? I need to call this number.' },
+                'Wait, you don\'t have a phone?',
+                'Whatever, I got chu.'
               ] },
               {give: 'phone'}
             ] },
@@ -369,14 +371,18 @@ window.STORY = {
                 { give: 'chicken' },
                 { pose: {AC: 'default'}}
             ] },
+            { use: 'hand',       do: [{talk: 'AC', lines: ['Eww, what the helly? I\'m not touching that.',] },
+                                      { pose: {AC: 'disgust'}}
+            ] },
+            { use: 'arm',        do: [{talk: 'AC', lines: ["Did Aurchie 3D print that?"] }] },
+            { use: 'arm2',       do: [{talk: 'AC', lines: ["How realistic! Too bad Halloween has pasted."] }] },
+            { use: 'arm3',       do: [{talk: 'AC', lines: ["Robot arm! Wow!"] }] },
+            { use: 'chicken',    do: [{talk: 'AC', lines: ["A symbol of my gratitude."] }] },
             { use: 'cake',       do: [{talk: 'AC', lines: ["Ah! Happy birthday! Enjoy your virtual cake."] }] },
             { use: 'noteOrange', do: [{talk: 'AC', lines: ["I bet you can merge this note with another."] }] },
-            { use: 'JST',
-              do: [
-                {talk: 'AC', lines: [
-                    "I don't think wires will help me learn what a cock converter is.",
-                    {who: 'player', text: "It's pronounced cuk..." },
-            ] }] },
+            { use: 'JST',        do: [{talk: 'AC', lines: ["I don't think wires will help me learn what a cock converter is.",
+                                                           {who: 'player', text: "It's pronounced cuk..." }] }
+            ] },
             { when: { flag: 'drawerYellow_Open' }, do: [
                 { talk: 'AC', lines: [
                     'Must be the big HDMI cables that keep blocking the drawers.',
@@ -419,7 +425,7 @@ window.STORY = {
           showIf: { notFlag: 'gotWipe' },     // gone from the room once picked up
           interactions: [
             {when: { notFlag: 'wipeAllowed' }, do: [
-              { talk: 'YZ', lines: ["I'm using dis.", "You've got nothing to clean, anyways."] },
+              { talk: 'YZ', lines: ["I'm using dis.", "At least show me something you need to clean, anyways."] },
             ] },
             {when : { flag: 'wipeAllowed' }, do: [
               { set: 'gotWipe' },
@@ -431,11 +437,7 @@ window.STORY = {
           id: 'delivery', icon: '👜',
           x: 50, y: 50, w: 10, h: 10,
           showIf: { flag: 'alexCalled' },     // appears after calling Alex
-          interactions: [
-            { do: [
-                { say: 'A bunch of batteries, not Arduinos.' },
-                { give: 'battery'}] },
-          ],
+          interactions: [{ do: [{ give: 'battery'}] }],
         },
         {
           id: 'box', icon: '📦',
@@ -453,23 +455,15 @@ window.STORY = {
           id: 'bloodyBox', icon: '🅱️',
           x: 13, y: 24, w: 10, h: 10,         // same spot as 'box'
           showIf: { flag: 'gotHand' },
-          interactions: [
-            { do: [{ say: 'Just a box of resistors, albeit a little bloody.' }] },
-          ],
+          interactions: [{ do: [{ say: 'A box of resistors, albeit a little bloody. Who hid the hand there?' }] }],
         },
         {
           id: 'exit', icon: '➡️',
           x: 21, y: 5, w: 10, h: 10,
           interactions: [
-            // Ending 3: Yi Lu is holding the door
-            { when: { flag: 'yzNormal' }, do: EXAM_TIME },
-            
-            // Ending 2: both hands
             { use: 'hand',  when: { has: 'hand2' }, do: COLD_SWEAT },
             { use: 'hand2', when: { has: 'hand' },  do: COLD_SWEAT },
-            { use: 'hand2', do: [
-              { say: 'The door budges slightly under the help of one hand.' },
-            ] },
+            { use: 'hand2', do: [{ say: 'The door budges slightly under the help of one hand.' },] },
             { use: 'hand', do: [
               { say: 'The door budges slightly under the help of one hand. ' },
               { lines: [{ who: 'player', text: 'One more hand will do it. I don\'t feel quite comfortable, but it is what it is.' }] },
@@ -482,46 +476,26 @@ window.STORY = {
           x: 10, y: 40, w: 30, h: 40,
           showIf: { notFlag: 'yzDead' },
           interactions: [
-            { use: 'cake', do: [{ talk: 'YZ', lines: [
-              'Oh my god. Happy birthday, Dan!',
-            ] }] },
-
-            { use: 'knife', when: { flag: 'yzNormal' }, do: [
-              { talk: 'YZ', lines: ['Not cool! Put that thing down.'] },
-              { say: 'You can\'t kill her with her own weapon.'}
-            ] },
-
-            { use: 'arm', when: { flag: 'evilYZ' }, do: MONSTER },
-
-            // Ending 1: knife on Yi Lu
-            { use: 'knife', do: NEVER_WAKES_UP },
-
-            // Ending 3: chicken turns her back to normal
-            { use: 'chicken', do: [
-              { remove: 'chicken' },
-              { unset: 'evilYZ' },
-              { set: 'yzNormal' },
-              { pose: { YZ: 'yipee' } },
-              { talk: 'YZ', lines: [
-                { who: 'player', text: 'You\'re not you when you\'re hungry.' },
-                'Aiya, holy chicken! Beautiful. I feel like a new person.',
-                { who: 'player', text: 'Mad no longer?' },
-                'Yeah. Say, let me do something for you.',
-              ] },
-            ] },
-            { when: { flag: 'yzNormal' }, do: [
-              { talk: 'YZ', lines: ['The exit, how about that?'] },
-            ] },
+            { use: 'cake',    do: [{ talk: 'YZ', lines: ['Oh my god. Happy birthday, Dan!',] }] },
+            { use: 'arm3',    do: MONSTER },
+            { use: 'knife',   do: NEVER_WAKES_UP },
+            { use: 'arm',     do: NEVER_WAKES_UP },
+            { use: 'arm2',    do: NEVER_WAKES_UP },
+            { use: 'chicken', do: EXAM_TIME },
 
             { when: { flag: 'evilYZ' }, do: [
               { pose: { YZ: 'evil'} },
-              { talk: 'YZ', lines: [
-                'There is no escape.',
-              ] },
+              { talk: 'YZ', lines: ['There is no escape.'] },
             ] },
-            
-            { use: 'fullNote', do: [{ talk: 'YZ', lines: [
+
+            { use: 'hand', when: {flag: 'evilYZ'}, do: [{talk: 'YZ', lines: ['It was for a ritual, hehe.']}]},
+
+            { use: 'fullNote', when: { notFlag: 'evilYZ' }, do: [{ talk: 'YZ', lines: [
               'That\'s some sort of numbers, ya? Too bad I left my phone in the office with Amaris.',
+            ] }] },
+
+            { use: 'battery', when: { notFlag: 'evilYZ' }, do: [{ talk: 'YZ', lines: [
+              'Ayo? Girish was actually looking for batteries for 2150.',
             ] }] },
 
             { use: 'PennID', 
@@ -552,9 +526,7 @@ window.STORY = {
 
             { use: 'JST', do: [
               { pose: { YZ: 'sad' } },
-              { talk: 'YZ', lines: [
-                'Why are you giving it back to me?',
-              ] },
+              { talk: 'YZ', lines: ['Why are you giving it back to me?',] },
             ] },
 
             { when: { flag: 'talkedToYZ' }, do: [
